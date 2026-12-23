@@ -12,6 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: unit tests
-        run: cd tests && TEXINPUTS=..: ${{ matrix.engine }} -interaction=nonstopmode -halt-on-error test-iso4217.tex
+        run: |
+          cd tests && TEXINPUTS=..: ${{ matrix.engine }} -interaction=nonstopmode -halt-on-error test-iso4217.tex
       - name: documentation
-        run: TEXINPUTS=.: pdflatex -interaction=nonstopmode -halt-on-error iso4217-doc.tex
+        run: |
+          TEXINPUTS=.: pdflatex -interaction=nonstopmode -halt-on-error iso4217-doc.tex
