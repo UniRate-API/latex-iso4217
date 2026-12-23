@@ -1,0 +1,94 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{longtable}
+\usepackage{iso4217}
+\usepackage[hidelinks]{hyperref}
+\newcommand\pkg[1]{\textsf{#1}}
+\providecommand\meta[1]{$\langle$\textit{#1}$\rangle$}
+\providecommand\marg[1]{\texttt{\{}\meta{#1}\texttt{\}}}
+\providecommand\oarg[1]{\texttt{[}\meta{#1}\texttt{]}}
+\newcommand\cmd[1]{\texttt{\textbackslash #1}}
+\title{The \pkg{iso4217} package\\[2pt]\large ISO 4217 currency codes for \LaTeX}
+\author{UniRate API\\\url{https://unirateapi.com}}
+\date{Version 1.0.0, 2026-12-23}
+\begin{document}
+\maketitle
+
+\section{Introduction}
+The \pkg{iso4217} package gives \LaTeX\ documents access to the ISO~4217
+currency list: the alphabetic code, the official currency name, the numeric
+code and the number of minor units (decimal places). It can also print an
+amount rounded and padded to the right number of decimals for its currency, so
+\verb|\ISOcurrencyamount{JPY}{1234.5}| gives \ISOcurrencyamount{JPY}{1234.5}
+and \verb|\ISOcurrencyamount{KWD}{2.5}| gives \ISOcurrencyamount{KWD}{2.5}.
+
+The data is generated from ISO~4217 List~One as published by SIX, the ISO
+4217 maintenance agency. This release contains \ISOcurrencycount\ currencies
+from the list published on \ISOcurrencypublished. The package needs no other
+packages; it uses only the \LaTeX\ kernel (2022-06-01 or newer) and works with
+pdf\LaTeX, Xe\LaTeX\ and Lua\LaTeX.
+
+The package holds reference data only. It does not contain exchange rates and
+does not access the network.
+
+\section{Usage}
+\begin{verbatim}
+\usepackage{iso4217}
+\usepackage[position=before, separator={\,}]{iso4217}
+\end{verbatim}
+
+\begin{description}
+\item[\cmd{ISOcurrencyname}\marg{code}] the currency name:
+  \verb|\ISOcurrencyname{CHF}| $\to$ \ISOcurrencyname{CHF}.
+\item[\cmd{ISOcurrencynumber}\marg{code}] the numeric code:
+  \verb|\ISOcurrencynumber{EUR}| $\to$ \ISOcurrencynumber{EUR}.
+\item[\cmd{ISOcurrencyminorunits}\marg{code}] the number of decimal places:
+  \verb|\ISOcurrencyminorunits{BHD}| $\to$ \ISOcurrencyminorunits{BHD}.
+  Codes without minor units (such as XAU, gold) give a hyphen.
+\item[\cmd{ISOcurrencysymbol}\marg{code}] a symbol for a few common
+  currencies (\ISOcurrencysymbol{USD}, \ISOcurrencysymbol{EUR},
+  \ISOcurrencysymbol{GBP}, \ISOcurrencysymbol{JPY}, \ldots); every other code
+  prints the code itself, so the result is never empty.
+\item[\cmd{ISOcurrencyamount}\oarg{options}\marg{code}\marg{number}] rounds
+  \meta{number} to the minor units of \meta{code}, pads it with zeros and adds
+  the code: \verb|\ISOcurrencyamount{USD}{-3.456}| $\to$
+  \ISOcurrencyamount{USD}{-3.456};
+  \verb|\ISOcurrencyamount[position=before,decimal={,}]{EUR}{10}| $\to$
+  \ISOcurrencyamount[position=before,decimal={,}]{EUR}{10}.
+  The number may be any \pkg{l3fp} expression.
+\item[\cmd{IfISOcurrencyTF}\marg{code}\marg{true}\marg{false}] tests whether
+  a code is on the list.
+\item[\cmd{ISOcurrencyforeach}\marg{command}] calls \meta{command}\marg{code}
+  for every code, in alphabetical order (see the table below).
+\item[\cmd{ISOcurrencysetup}\marg{options}] sets options for the rest of the
+  document.
+\end{description}
+
+Codes are case-insensitive. An unknown code prints the code and writes a
+warning to the log.
+
+Options (as package options, in \cmd{ISOcurrencysetup} or in the optional
+argument of \cmd{ISOcurrencyamount}):
+\texttt{position=after|before} (default \texttt{after}),
+\texttt{separator=}\meta{tokens} (default a non-breaking space) and
+\texttt{decimal=}\meta{tokens} (default a period).
+
+\section{Live exchange rates}
+For documents that convert amounts between currencies, the free UniRate API
+(\url{https://unirateapi.com}) returns current rates as JSON for every code in
+this list. A build script can fetch the rates once and write them to a file
+that the document reads. The package itself stays offline.
+
+\section{The list}
+\newcommand\row[1]{\texttt{#1} & \ISOcurrencynumber{#1} & \ISOcurrencyminorunits{#1} & \ISOcurrencyname{#1}\\}
+\begin{longtable}{llll}
+Code & Number & Minor & Name\\\hline\endhead
+\ISOcurrencyforeach{\row}
+\end{longtable}
+
+\section{License}
+Copyright 2026 UniRate API. Distributed under the \LaTeX\ Project Public
+License 1.3c or later. Source and issue tracker:
+\url{https://github.com/UniRate-API/latex-iso4217}.
+\end{document}

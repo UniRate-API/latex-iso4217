@@ -1,0 +1,178 @@
+%% iso4217.sty -- ISO 4217 currency codes, names, numeric codes and minor units
+%% Copyright (C) 2026 UniRate API
+%%
+%% This work may be distributed and/or modified under the conditions of the
+%% LaTeX Project Public License, either version 1.3c of this license or (at
+%% your option) any later version. The latest version of this license is in
+%%   https://www.latex-project.org/lppl.txt
+%%
+%% This work has the LPPL maintenance status `maintained'.
+%% The Current Maintainer of this work is UniRate API.
+%% This work consists of the files iso4217.sty, iso4217-data.tex,
+%% iso4217-doc.tex and the derived file iso4217-doc.pdf.
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesExplPackage{iso4217}{2026-12-23}{1.0.0}
+  {ISO 4217 currency codes, names, numeric codes and minor units}
+
+\cs_generate_variant:Nn \prop_get:NnNTF { NV }
+\cs_generate_variant:Nn \prop_if_in:NnTF { NV }
+\cs_generate_variant:Nn \msg_warning:nnn { nnV }
+\prop_new:N \g__isocur_name_prop
+\prop_new:N \g__isocur_num_prop
+\prop_new:N \g__isocur_minor_prop
+\prop_new:N \g__isocur_symbol_prop
+\seq_new:N \g__isocur_codes_seq
+\tl_new:N \l__isocur_code_tl
+\tl_new:N \l__isocur_tmp_tl
+\tl_new:N \l__isocur_int_tl
+\tl_new:N \l__isocur_frac_tl
+\tl_new:N \l__isocur_sign_tl
+\int_new:N \l__isocur_minor_int
+
+\tl_new:N \l__isocur_sep_tl
+\tl_new:N \l__isocur_decimal_tl
+\tl_set:Nn \l__isocur_sep_tl { \nobreakspace }
+\tl_set:Nn \l__isocur_decimal_tl { . }
+\bool_new:N \l__isocur_before_bool
+
+\keys_define:nn { iso4217 }
+  {
+    separator .tl_set:N = \l__isocur_sep_tl ,
+    decimal   .tl_set:N = \l__isocur_decimal_tl ,
+    position  .choice: ,
+    position / before .code:n = \bool_set_true:N  \l__isocur_before_bool ,
+    position / after  .code:n = \bool_set_false:N \l__isocur_before_bool ,
+  }
+\ProcessKeyOptions [ iso4217 ]
+
+% --- data -----------------------------------------------------------------
+\cs_new_protected:cpn { ISOcurrency@def } #1#2#3#4
+  {
+    \seq_gput_right:Nn \g__isocur_codes_seq {#1}
+    \prop_gput:Nnn \g__isocur_name_prop  {#1} {#2}
+    \prop_gput:Nnn \g__isocur_num_prop   {#1} {#3}
+    \prop_gput:Nnn \g__isocur_minor_prop {#1} {#4}
+  }
+\ExplSyntaxOff
+\input{iso4217-data.tex}
+\ExplSyntaxOn
+
+\clist_map_inline:nn
+  {
+    {USD}{\textdollar}, {EUR}{\texteuro}, {GBP}{\textsterling},
+    {JPY}{\textyen}, {CNY}{\textyen}, {KRW}{\textwon}, {NGN}{\textnaira},
+    {PHP}{\textpeso}, {PYG}{\textguarani}, {VND}{\textdong},
+    {THB}{\textbaht}, {CRC}{\textcolonmonetary}
+  }
+  { \prop_gput:Nnn \g__isocur_symbol_prop #1 }
+
+% --- helpers --------------------------------------------------------------
+\cs_new_protected:Npn \__isocur_set_code:n #1
+  {
+    \tl_set:Ne \l__isocur_code_tl { \text_uppercase:n { \tl_trim_spaces:n {#1} } }
+  }
+\msg_new:nnn { iso4217 } { unknown }
+  { `#1'~is~not~an~ISO~4217~currency~code~(list~of~\use:c { ISOcurrency@published }). }
+
+\cs_new_protected:Npn \__isocur_get:Nn #1#2
+  {
+    \__isocur_set_code:n {#2}
+    \prop_get:NVNTF #1 \l__isocur_code_tl \l__isocur_tmp_tl
+      { \tl_use:N \l__isocur_tmp_tl }
+      {
+        \msg_warning:nnV { iso4217 } { unknown } \l__isocur_code_tl
+        \tl_use:N \l__isocur_code_tl
+      }
+  }
+
+% --- user commands --------------------------------------------------------
+\NewDocumentCommand \ISOcurrencyname { m }
+  { \__isocur_get:Nn \g__isocur_name_prop {#1} }
+\NewDocumentCommand \ISOcurrencynumber { m }
+  { \__isocur_get:Nn \g__isocur_num_prop {#1} }
+\NewDocumentCommand \ISOcurrencyminorunits { m }
+  { \__isocur_get:Nn \g__isocur_minor_prop {#1} }
+
+\NewDocumentCommand \ISOcurrencysymbol { m }
+  {
+    \__isocur_set_code:n {#1}
+    \prop_get:NVNTF \g__isocur_symbol_prop \l__isocur_code_tl \l__isocur_tmp_tl
+      { \tl_use:N \l__isocur_tmp_tl }
+      { \tl_use:N \l__isocur_code_tl }
+  }
+
+\NewDocumentCommand \IfISOcurrencyTF { m +m +m }
+  {
+    \__isocur_set_code:n {#1}
+    \prop_if_in:NVTF \g__isocur_name_prop \l__isocur_code_tl {#2} {#3}
+  }
+
+\NewDocumentCommand \ISOcurrencyforeach { m }
+  { \seq_map_inline:Nn \g__isocur_codes_seq { #1 {##1} } }
+
+\NewDocumentCommand \ISOcurrencycount { } { \use:c { ISOcurrency@count } }
+\NewDocumentCommand \ISOcurrencypublished { } { \use:c { ISOcurrency@published } }
+
+\NewDocumentCommand \ISOcurrencysetup { m }
+  { \keys_set:nn { iso4217 } {#1} }
+
+% \ISOcurrencyamount[keys]{code}{number}: round to the minor units and pad
+\NewDocumentCommand \ISOcurrencyamount { O{} m m }
+  {
+    \group_begin:
+      \keys_set:nn { iso4217 } {#1}
+      \__isocur_set_code:n {#2}
+      \prop_get:NVNTF \g__isocur_minor_prop \l__isocur_code_tl \l__isocur_tmp_tl
+        {
+          \tl_if_eq:NnTF \l__isocur_tmp_tl { - }
+            { \tl_set:Ne \l__isocur_tmp_tl { \fp_to_decimal:n {#3} } }
+            {
+              \int_set:Nn \l__isocur_minor_int { \l__isocur_tmp_tl }
+              \__isocur_format:n {#3}
+            }
+        }
+        {
+          \msg_warning:nnV { iso4217 } { unknown } \l__isocur_code_tl
+          \tl_set:Nn \l__isocur_tmp_tl {#3}
+        }
+      \bool_if:NTF \l__isocur_before_bool
+        { \l__isocur_code_tl \l__isocur_sep_tl \l__isocur_tmp_tl }
+        { \l__isocur_tmp_tl \l__isocur_sep_tl \l__isocur_code_tl }
+    \group_end:
+  }
+
+\cs_new_protected:Npn \__isocur_format:n #1
+  {
+    \tl_set:Ne \l__isocur_tmp_tl
+      { \fp_to_decimal:n { round ( abs (#1) , \l__isocur_minor_int , 1 ) } }
+    \fp_compare:nNnTF { round ( abs (#1) , \l__isocur_minor_int , 1 ) * sign (#1) } < { 0 }
+      { \tl_set:Nn \l__isocur_sign_tl { - } }
+      { \tl_clear:N \l__isocur_sign_tl }
+    \tl_if_in:NnTF \l__isocur_tmp_tl { . }
+      { \__isocur_split:w \l__isocur_tmp_tl \q_stop }
+      {
+        \tl_set_eq:NN \l__isocur_int_tl \l__isocur_tmp_tl
+        \tl_clear:N \l__isocur_frac_tl
+      }
+    \int_compare:nNnTF { \l__isocur_minor_int } = { 0 }
+      { \tl_set:Ne \l__isocur_tmp_tl { \l__isocur_sign_tl \l__isocur_int_tl } }
+      {
+        \prg_replicate:nn
+          { \l__isocur_minor_int - \tl_count:N \l__isocur_frac_tl }
+          { \tl_put_right:Nn \l__isocur_frac_tl { 0 } }
+        \tl_set:Ne \l__isocur_tmp_tl
+          {
+            \exp_not:V \l__isocur_sign_tl
+            \exp_not:V \l__isocur_int_tl
+            \exp_not:V \l__isocur_decimal_tl
+            \exp_not:V \l__isocur_frac_tl
+          }
+      }
+  }
+\cs_new_protected:Npn \__isocur_split:w #1 \q_stop
+  { \exp_after:wN \__isocur_split_aux:w #1 \q_stop }
+\cs_new_protected:Npn \__isocur_split_aux:w #1 . #2 \q_stop
+  {
+    \tl_set:Nn \l__isocur_int_tl {#1}
+    \tl_set:Nn \l__isocur_frac_tl {#2}
+  }

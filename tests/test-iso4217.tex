@@ -1,0 +1,53 @@
+\documentclass{article}
+\usepackage{iso4217}
+\ExplSyntaxOn
+\int_new:N \g_t_fail_int
+\cs_new_protected:Npn \t_amount:nnnn #1#2#3#4 % opts code num expected
+  {
+    \hbox_set:Nn \l_tmpa_box { \ISOcurrencyamount[#1]{#2}{#3} }
+    \group_begin:
+      \keys_set:nn { iso4217 } {#1}
+      \__isocur_set_code:n {#2}
+      \prop_get:NVN \g__isocur_minor_prop \l__isocur_code_tl \l__isocur_tmp_tl
+      \tl_if_eq:NnTF \l__isocur_tmp_tl { - }
+        { \tl_set:Ne \l_tmpb_tl { \fp_to_decimal:n {#3} } }
+        { \int_set:Nn \l__isocur_minor_int { \l__isocur_tmp_tl } \__isocur_format:n {#3}
+          \tl_set_eq:NN \l_tmpb_tl \l__isocur_tmp_tl }
+      \tl_set:Ne \l_tmpb_tl { \tl_to_str:N \l_tmpb_tl }
+      \str_if_eq:VnTF \l_tmpb_tl {#4}
+        { \typeout{ok~#2~#3~->~\l_tmpb_tl} }
+        { \typeout{FAIL~#2~#3~->~\l_tmpb_tl~expected~#4} \int_gincr:N \g_t_fail_int }
+    \group_end:
+  }
+\cs_new_protected:Npn \t_prop:Nnn #1#2#3
+  {
+    \tl_set:Ne \l_tmpb_tl { \prop_item:Nn #1 {#2} }
+    \str_if_eq:VnTF \l_tmpb_tl {#3} { \typeout{ok~#2~#3} }
+      { \typeout{FAIL~#2~got~\l_tmpb_tl~expected~#3} \int_gincr:N \g_t_fail_int }
+  }
+\cs_generate_variant:Nn \str_if_eq:nnTF { Vn }
+\ExplSyntaxOff
+\begin{document}
+\ExplSyntaxOn
+\t_amount:nnnn {} {USD} {1234.5} {1234.50}
+\t_amount:nnnn {} {usd} {-3.456} {-3.46}
+\t_amount:nnnn {} {JPY} {1234.5} {1235}
+\t_amount:nnnn {} {KWD} {2.5} {2.500}
+\t_amount:nnnn {} {EUR} {10} {10.00}
+\t_amount:nnnn {decimal={,}} {EUR} {0.1+0.2} {0,30}
+\t_amount:nnnn {} {CLF} {1.23456} {1.2346}
+\t_amount:nnnn {} {XAU} {1.5} {1.5}
+\t_amount:nnnn {} {USD} {-0.001} {0.00}
+\t_amount:nnnn {} {USD} {-2.675} {-2.68}
+\t_amount:nnnn {} {USD} {0.125} {0.13}
+\t_prop:Nnn \g__isocur_name_prop {CHF} {Swiss~Franc}
+\t_prop:Nnn \g__isocur_num_prop {EUR} {978}
+\t_prop:Nnn \g__isocur_num_prop {ALL} {008}
+\t_prop:Nnn \g__isocur_minor_prop {BHD} {3}
+\t_prop:Nnn \g__isocur_minor_prop {XAU} {-}
+\IfISOcurrencyTF{eur}{\typeout{ok~if~eur}}{\typeout{FAIL~if~eur}\int_gincr:N \g_t_fail_int}
+\IfISOcurrencyTF{ZZZ}{\typeout{FAIL~if~zzz}\int_gincr:N \g_t_fail_int}{\typeout{ok~if~zzz}}
+\int_compare:nNnT { \g_t_fail_int } > { 0 } { \msg_new:nnn{test}{fail}{tests~failed} \msg_error:nn {test}{fail} }
+\ExplSyntaxOff
+Symbols: \ISOcurrencysymbol{EUR} \ISOcurrencysymbol{xyz} \ISOcurrencyamount[position=before]{gbp}{1}
+\end{document}
